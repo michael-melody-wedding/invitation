@@ -219,3 +219,11 @@ div.backdrop-blur-md > p.truncate.font-bold.text-white {
 body > div.fixed:has(button[aria-label="Close photo viewer"]) {
   z-index: 110;
 }
+
+/* Bigger story polaroids on wider screens, closer to the template's
+   original proportions (the computed card size runs small here). */
+@media (min-width: 768px) {
+  [data-story-card] > .relative.shrink-0 {
+    scale: 1.12;
+  }
+}
