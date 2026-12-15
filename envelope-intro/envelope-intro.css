@@ -39,7 +39,24 @@ html.ei-loading::before {
   inset: 0;
   z-index: 9400;
   background: radial-gradient(ellipse at 50% 55%, #fdf7ee 0%, #f2e7d2 52%, #e6d6b6 100%);
+  background-color: var(--ei-edge);
   pointer-events: none;
+}
+
+/* Safari on iPhone fills the strips above and below the page (behind the
+   status bar and the toolbar) with the page background, or with the solid
+   background-color of a fixed element at the edge; it can't use a gradient.
+   While the envelope is showing, make both the envelope's edge tan so the
+   whole screen matches. Once the guest enters, the site's colors return. */
+:root {
+  --ei-edge: #dfd3bb;
+}
+
+html.ei-loading,
+html.ei-loading body,
+html:has(> #ei-overlay:not(.ei-exiting)),
+html:has(> #ei-overlay:not(.ei-exiting)) body {
+  background-color: var(--ei-edge) !important;
 }
 
 #ei-overlay {
@@ -67,6 +84,7 @@ html.ei-loading::before {
   font-family: 'Instrument Sans', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif;
   background: var(--ei-noise),
               radial-gradient(ellipse at 50% 55%, #fdf7ee 0%, #f2e7d2 52%, #e6d6b6 100%);
+  background-color: var(--ei-edge);
   transition: opacity 800ms cubic-bezier(0.4, 0, 0.2, 1),
               transform 800ms cubic-bezier(0.4, 0, 0.2, 1);
 }
