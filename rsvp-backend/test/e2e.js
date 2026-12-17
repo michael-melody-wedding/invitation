@@ -19,7 +19,7 @@ async function newPage(browser, device, endpoint = apiBase + '/exec') {
   page.on('dialog', d => { page.errors.push('dialog: ' + d.message()); d.dismiss() })
   await page.route('**/rsvp/config.js*', route => route.fulfill({
     contentType: 'text/javascript',
-    body: `window.RSVP_CONFIG = { endpoint: ${JSON.stringify(endpoint)}, event: { name: 'Wedding Ceremony & Reception', when: 'May 22, 2027 at 3:00 PM' }, contact: 'Michael or Melody' };`,
+    body: `window.RSVP_CONFIG = { endpoint: ${JSON.stringify(endpoint)}, event: { name: 'Wedding Ceremony & Reception', when: 'May 22, 2027 at 4:00 PM' }, contact: 'Michael or Melody' };`,
   }))
   await page.goto(rsvpUrl, { waitUntil: 'networkidle' })
   return page
