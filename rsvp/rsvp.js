@@ -246,6 +246,11 @@
     return state.party.guests.length === 1;
   }
 
+  /* Someone RSVPing on their own (no party) sees no "party" wording */
+  function stayTitle() {
+    return soloParty() ? 'Your stay' : 'Party details';
+  }
+
   function previousNote() {
     if (!state.previous) return null;
     var when = formatDate(state.previous.submittedAt);
@@ -374,7 +379,7 @@
         h('p', { class: 'rsvp-lede', text: 'Any preferences we should know about?' }),
         guestCards,
         h('hr', { class: 'rsvp-divider' }),
-        h('h2', { class: 'rsvp-section-title', text: 'Party details' }),
+        h('h2', { class: 'rsvp-section-title', text: stayTitle() }),
         h('div', { class: 'rsvp-card' },
           h('div', { class: 'rsvp-field' },
             h('span', { class: 'rsvp-field__label', text: 'Days staying' }),
@@ -408,7 +413,7 @@
     });
     var party = anyone
       ? h('section', { class: 'rsvp-review' },
-          h('h2', { class: 'rsvp-review__name', text: 'Party details' }),
+          h('h2', { class: 'rsvp-review__name', text: stayTitle() }),
           h('dl', null,
             row('Days staying', state.details.days.join(', ') || 'Not sure yet'),
             row('Lodging', state.details.lodging || 'Not sure yet'),

@@ -55,6 +55,55 @@ test('two parties with the same guest name are reported, not guessed', () => {
   assert.deepEqual(search(env(), 'Alex', 'Smith'), { ok: false, error: 'ambiguous' })
 })
 
+// Guests with a blank Party cell, next to a real party with the same last name
+const SOLO_GUESTS = [
+  ['Party', 'First Name', 'Last Name'],
+  ['', 'Lori', 'O’Brien'],
+  ['', 'Ken', 'O’Brien'],
+  ['Michael & Melody', 'Michael', 'O’Brien'],
+  ['Michael & Melody', 'Melody', 'O’Brien'],
+  ['   ', 'Kip', 'Ross'],
+  ['', 'Kip', 'Ross'],
+  ['', 'Alex', 'Smith'],
+  ['Smith', 'Alex', 'Smith'],
+]
+const soloEnv = (extra = {}) => makeEnv({ sheets: { Guests: SOLO_GUESTS, ...extra } })
+
+test('a guest with no party label is found on their own', () => {
+  const e = soloEnv()
+  const lori = search(e, 'Lori', "O'Brien")
+  assert.equal(lori.ok, true)
+  assert.equal(lori.party.name, 'Lori')
+  assert.deepEqual(lori.party.guests.map(g => g.name), ['Lori O’Brien'], 'not grouped with Ken or the couple')
+  assert.deepEqual(search(e, 'ken', 'obrien').party.guests.map(g => g.name), ['Ken O’Brien'])
+  assert.deepEqual(search(e, 'Melody', 'OBrien').party.guests.map(g => g.name), ['Michael O’Brien', 'Melody O’Brien'], 'labeled parties still group')
+  assert.deepEqual(search(e, 'Kip', 'Ross').party.guests.map(g => g.name), ['Kip Ross'], 'listed twice with no party is still one guest')
+  assert.deepEqual(search(e, 'Alex', 'Smith'), { ok: false, error: 'ambiguous' }, 'same name with and without a party')
+})
+
+test('a guest with no party label RSVPs for themself, with no party saved', () => {
+  const e = soloEnv({ Settings: [['Setting', 'Value', 'Notes'], ['Notify email', 'us@example.com', ''], ['RSVP deadline', '', '']] })
+  const [lori] = search(e, 'Lori', "O'Brien").party.guests
+  const [ken] = search(e, 'Ken', "O'Brien").party.guests
+  assert.deepEqual(submitFor(e, 'Lori', "O'Brien", [{ id: ken.id, attending: 'yes' }]), { ok: false, error: 'invalid' }, 'cannot answer for another solo guest')
+  assert.equal(submitFor(e, 'Lori', "O'Brien", [{ id: lori.id, attending: 'yes', dietary: 'Vegan' }], { days: ['Saturday'], lodging: 'Cabin', room: '10' }).ok, true)
+  assert.equal(submitFor(e, 'Ken', "O'Brien", [{ id: ken.id, attending: 'no' }]).ok, true)
+  const rows = responses(e)
+  assert.deepEqual(rows.map(r => [r[col(e, 'Party')], r[col(e, 'Guest')], r[col(e, 'Attending')]]),
+    [['', 'Lori O’Brien', 'Yes'], ['', 'Ken O’Brien', 'No']])
+  assert.equal(e.mail[0].subject, 'RSVP from Lori O’Brien')
+  assert.equal(e.mail[1].subject, 'RSVP from Ken O’Brien')
+
+  const prev = search(e, 'Lori', "O'Brien").previous
+  assert.deepEqual(Object.keys(prev.guests), [lori.id], 'only her own answers come back')
+  assert.deepEqual(prev.guests[lori.id], { attending: 'yes', dietary: 'Vegan', songs: '', advice: '' })
+  assert.deepEqual(prev.party, { days: ['Saturday'], lodging: 'Cabin', room: '10' })
+  const kenPrev = search(e, 'Ken', "O'Brien").previous
+  assert.deepEqual(Object.keys(kenPrev.guests), [ken.id])
+  assert.deepEqual(kenPrev.party, { days: [], lodging: '', room: '' }, 'Lori’s stay details are not Ken’s')
+  assert.equal(search(e, 'Michael', "O'Brien").previous, null, 'the couple sees nothing')
+})
+
 test('a name alone finds the party; old or extra columns in the sheet are ignored', () => {
   const e = makeEnv({ sheets: { Guests: [
     ['Notes', 'Party', 'First Name', 'Last Name', 'Invite Code'],

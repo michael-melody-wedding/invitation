@@ -147,7 +147,8 @@ function submit_(body) {
     lock.releaseLock();
   }
 
-  notify_(found.party, answers, party);
+  /* "RSVP from <party>", or from the guest's own name when they have no party */
+  notify_(found.party || found.guests[0].name, answers, party);
   return { ok: true };
 }
 
@@ -161,20 +162,23 @@ function findParty_(body) {
   if (failedSearches_() >= MAX_FAILED_SEARCHES) return { ok: false, error: 'busy' };
 
   var all = readGuests_();
-  var parties = {};
-  all.forEach(function (g) {
-    if (g.first === first && g.last === last) parties[g.party] = true;
-  });
-  var names = Object.keys(parties);
-  if (names.length === 0) {
+  var matches = all.filter(function (g) { return g.first === first && g.last === last; });
+  if (matches.length === 0) {
     countFailedSearch_();
     return { ok: false, error: 'not_found' };
   }
-  if (names.length > 1) return { ok: false, error: 'ambiguous' };
 
-  var party = names[0];
-  var guests = all.filter(function (g) { return g.party === party; });
-  return { ok: true, party: party, guests: guests };
+  /* Guests with the same Party label RSVP together. A guest with no Party
+     label is an invitation of their own and RSVPs only for themself. */
+  var invitations = {};
+  matches.forEach(function (g) { invitations[g.party ? 'party:' + g.party : 'guest:' + g.id] = true; });
+  if (Object.keys(invitations).length > 1) return { ok: false, error: 'ambiguous' };
+
+  var match = matches[0];
+  var guests = match.party
+    ? all.filter(function (g) { return g.party === match.party; })
+    : [match];
+  return { ok: true, party: match.party, guests: guests };
 }
 
 function readGuests_() {
@@ -187,9 +191,9 @@ function readGuests_() {
     var party = String(row[col['Party']] || '').trim();
     var firstName = String(row[col['First Name']] || '').trim();
     var lastName = String(row[col['Last Name']] || '').trim();
-    if (!party || !firstName) continue;
+    if (!firstName) continue;   // a blank Party is fine: that guest RSVPs alone
     var id = 'g' + hash_(party + '|' + firstName + '|' + lastName);
-    if (ids[id]) continue;   // the same guest listed twice in one party
+    if (ids[id]) continue;   // the same guest listed twice in one party (or twice with no party)
     ids[id] = true;
     guests.push({
       id: id,

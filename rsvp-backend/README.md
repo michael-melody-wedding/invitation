@@ -34,6 +34,8 @@ Until the web app URL is filled in (step 6), the RSVP page tells guests
 
    - **Party** groups the people who RSVP together (any label you like). The
      page greets them with their first names, e.g. "John & Guest".
+   - Leave **Party** blank for someone invited on their own: they RSVP just
+     for themself, and their rows in **Responses** have a blank Party.
    - Guests search with their **first and last name**. Capitals, accents and
      punctuation don't matter ("O’Brien" = "obrien"), but nicknames do: use
      the names you put on the invitation.
