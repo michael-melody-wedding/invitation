@@ -108,7 +108,7 @@
             /* letter card — tucked in the pocket until opened */
             '<div class="ei-letter">' +
               ORNAMENT_SVG +
-              '<p class="ei-letter-names">Michael <span class="ei-letter-amp">&amp;</span> Melody</p>' +
+              '<p class="ei-letter-names">Melody <span class="ei-letter-amp">&amp;</span> Michael</p>' +
               '<p class="ei-letter-invite">request the pleasure of your company</p>' +
               '<div class="ei-letter-rule"></div>' +
               '<p class="ei-letter-date">Saturday, May 22, 2027</p>' +

@@ -7,6 +7,6 @@ window.RSVP_CONFIG = {
     name: 'Wedding Ceremony & Reception',
     when: 'May 22, 2027 at 4:00 PM',
   },
-  contact: 'Michael or Melody',
+  contact: 'Melody or Michael',
   email: 'michaelq.obrien@gmail.com',
 };
