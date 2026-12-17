@@ -247,9 +247,11 @@
 
   /* Hard-coded nicknames. If a typed name isn't on the guest list, the page
      also tries the other name, so either one works whichever is in the
-     sheet. (The site lists John Okello; the guest list has Jonathan.) */
+     sheet. (The site lists John Okello; the guest list has Jonathan. The
+     guest list spells Elizebeth Kelly; guests may type Elizabeth.) */
   var NICKNAMES = [
     [['John', 'Okello'], ['Jonathan', 'Okello']],
+    [['Elizabeth', 'Kelly'], ['Elizebeth', 'Kelly']],
   ];
   function simplify(value) {
     return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
