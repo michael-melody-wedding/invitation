@@ -199,9 +199,20 @@
         state.busy = true;
         state.message = '';
         render();
-        api({ action: 'search', first: state.first, last: state.last }).then(function (res) {
+        var lookup = function (f, l) {
+          return api({ action: 'search', first: f, last: l }).then(function (res) { return { res: res, first: f, last: l }; });
+        };
+        lookup(state.first, state.last).then(function (r) {
+          /* Not on the list under that name: try a known nickname's listed name */
+          var other = !r.res.ok && r.res.error === 'not_found' ? nicknameFor(state.first, state.last) : null;
+          return other ? lookup(other.first, other.last).then(function (r2) { return r2.res.ok ? r2 : r; }) : r;
+        }).then(function (r) {
+          var res = r.res;
           state.busy = false;
-          if (res.ok) return found(res);
+          if (res.ok) {
+            state.lookup = { first: r.first, last: r.last };
+            return found(res);
+          }
           state.message = errorText(res.error);
           render();
           var box = root.querySelector('input[name=first]');
@@ -232,6 +243,26 @@
     var name = firsts.length <= 2 ? firsts.join(' & ')
       : firsts.slice(0, -1).join(', ') + ' & ' + firsts[firsts.length - 1];
     return { name: name, guests: guests };
+  }
+
+  /* Hard-coded nicknames. If a typed name isn't on the guest list, the page
+     also tries the other name, so either one works whichever is in the
+     sheet. (The site lists John Okello; the guest list has Jonathan.) */
+  var NICKNAMES = [
+    [['John', 'Okello'], ['Jonathan', 'Okello']],
+  ];
+  function simplify(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+  function nicknameFor(first, last) {
+    var f = simplify(first), l = simplify(last);
+    for (var i = 0; i < NICKNAMES.length; i++) {
+      for (var j = 0; j < 2; j++) {
+        var a = NICKNAMES[i][j], b = NICKNAMES[i][1 - j];
+        if (simplify(a[0]) === f && simplify(a[1]) === l) return { first: b[0], last: b[1] };
+      }
+    }
+    return null;
   }
 
   function found(res) {
@@ -456,8 +487,8 @@
     var anyone = comingGuests().length > 0;
     var payload = {
       action: 'submit',
-      first: state.first,
-      last: state.last,
+      first: (state.lookup || state).first,
+      last: (state.lookup || state).last,
       guests: chosenGuests().map(function (g) {
         var a = state.answers[g.id];
         return { id: g.id, attending: a.attending, dietary: a.dietary, songs: a.songs, advice: a.advice };
