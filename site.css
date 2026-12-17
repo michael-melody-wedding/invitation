@@ -60,7 +60,16 @@
   text-wrap: balance;
 }
 
-#story p {
+/* Keep the story's photo stack inside its own screen-high box. On a phone
+   held sideways the stack is taller than the screen, and as the story
+   scrolled away the part hanging below was drawn over "so please join us…". */
+#story > .sticky {
+  overflow: hidden;
+}
+
+/* Not the polaroid captions: they are meant to stay on one line, and on
+   narrow phones a wrapped caption hid its first word behind the photo. */
+#story p:not(.whitespace-nowrap) {
   text-wrap: pretty;
 }
 
