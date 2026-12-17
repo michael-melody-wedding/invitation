@@ -219,8 +219,23 @@
         form));
   }
 
+  /* A guest-list row for a plus-one without a name ("Plus One") shows as
+     "Guest", so the page says "Jordan & Guest" instead of "Jordan & Plus".
+     Only the wording changes: answers still go back by guest id. */
+  function displayParty(party) {
+    var PLUS_ONE = /^(plus[\s-]*one|\+\s*1)(\s.*)?$/i;
+    if (!party.guests.some(function (g) { return PLUS_ONE.test(g.name.trim()); })) return party;
+    var guests = party.guests.map(function (g) {
+      return PLUS_ONE.test(g.name.trim()) ? { id: g.id, name: 'Guest' } : g;
+    });
+    var firsts = guests.map(function (g) { return g.name.split(' ')[0]; });
+    var name = firsts.length <= 2 ? firsts.join(' & ')
+      : firsts.slice(0, -1).join(', ') + ' & ' + firsts[firsts.length - 1];
+    return { name: name, guests: guests };
+  }
+
   function found(res) {
-    state.party = res.party;
+    state.party = displayParty(res.party);
     state.previous = res.previous || null;
     state.selected = {};
     state.answers = {};
