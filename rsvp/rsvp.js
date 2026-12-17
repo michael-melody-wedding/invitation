@@ -200,7 +200,14 @@
         state.message = '';
         render();
         var lookup = function (f, l) {
-          return api({ action: 'search', first: f, last: l }).then(function (res) { return { res: res, first: f, last: l }; });
+          var body = { action: 'search', first: f, last: l };
+          return api(body).then(function (res) {
+            /* Google occasionally drops a reply. A lookup changes nothing, so
+               quietly try once more before showing an error. (Submitting is
+               never retried, so an RSVP can't be saved twice.) */
+            if (res.error !== 'network') return res;
+            return new Promise(function (done) { setTimeout(done, 700); }).then(function () { return api(body); });
+          }).then(function (res) { return { res: res, first: f, last: l }; });
         };
         lookup(state.first, state.last).then(function (r) {
           /* Not on the list under that name: try a known nickname's listed name */
